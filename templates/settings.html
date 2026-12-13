@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Settings - Intelligent AI Coding Assistant{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div><p class="eyebrow">CONFIGURATION</p><h1>Settings</h1></div>
+</header>
+<section class="settings-grid">
+  <article class="panel settings-card">
+    <h2>Gemini integration</h2>
+    <div class="setting-row">
+      <div><strong>API status</strong><small>Configured through GEMINI_API_KEY</small></div>
+      <span class="status-pill {% if gemini_configured %}online{% else %}offline{% endif %}">
+        {% if gemini_configured %}Configured{% else %}Missing{% endif %}
+      </span>
+    </div>
+    <div class="setting-row">
+      <div><strong>Model</strong><small>GEMINI_MODEL</small></div>
+      <code>{{ gemini_model }}</code>
+    </div>
+  </article>
+  <article class="panel settings-card">
+    <h2>Security</h2>
+    <ul class="feature-list">
+      <li>API keys remain server-side</li>
+      <li>Uploaded files are never executed</li>
+      <li>Maximum code size: 100,000 characters</li>
+      <li>Maximum upload size: 1 MB</li>
+    </ul>
+  </article>
+</section>
+{% endblock %}

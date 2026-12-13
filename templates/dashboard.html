@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Intelligent AI Coding Assistant{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div>
+    <p class="eyebrow">LLM &amp; RAG POWERED CODING ASSISTANT</p>
+    <h1>Intelligent AI Coding Assistant</h1>
+  </div>
+  <button class="icon-button" id="themeButton" aria-label="Toggle theme">☀</button>
+</header>
+
+<section class="metric-grid">
+  <article class="metric-card">
+    <span class="metric-icon blue">⌁</span>
+    <div><small>Total sessions</small><strong id="totalSessions">{{ total_sessions }}</strong></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon purple">⚠</span>
+    <div><small>Errors analyzed</small><strong id="totalErrors">{{ total_errors }}</strong></div>
+  </article>
+  <article class="metric-card">
+    <span class="metric-icon green">✓</span>
+    <div><small>Static engine</small><strong>Active</strong></div>
+  </article>
+</section>
+
+<nav class="mode-tabs" aria-label="Assistant modes" role="tablist">
+  <button type="button" class="mode-tab" role="tab" data-mode-tab="generate" aria-selected="false">AI Code Generator</button>
+  <button type="button" class="mode-tab active" role="tab" data-mode-tab="debug" aria-selected="true">AI Code Debugger</button>
+  <button type="button" class="mode-tab" role="tab" data-mode-tab="explain" aria-selected="false">AI Code Explainer</button>
+</nav>
+
+<section id="generateMode" class="mode-panel" hidden>
+  <article class="panel assistant-input-panel">
+    <div class="panel-header">
+      <div><p class="eyebrow">NATURAL LANGUAGE TO CODE</p><h2>What would you like to build?</h2></div>
+    </div>
+    <label class="field-label" for="generatePrompt">Describe the program or feature</label>
+    <textarea id="generatePrompt" class="assistant-textarea" maxlength="10000" placeholder="Write Python code to print even numbers from 1 to 100..."></textarea>
+    <div class="assistant-form-row">
+      <div>
+        <label class="field-label" for="generateLanguage">Programming language</label>
+        <select id="generateLanguage" class="assistant-select">
+          <option>Python</option><option>JavaScript</option><option>TypeScript</option>
+          <option>Java</option><option>C++</option><option>C#</option><option>Go</option>
+          <option>Rust</option><option>SQL</option><option>Bash</option>
+        </select>
+      </div>
+      <button id="generateButton" class="analyze-button assistant-submit" type="button">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span class="button-label">Generate code</span><span class="button-arrow">→</span>
+      </button>
+    </div>
+    <div id="generateStatus" class="analysis-status" role="status" aria-live="polite" hidden></div>
+  </article>
+
+  <section id="generateResults" class="panel assistant-results" hidden>
+    <div class="panel-header">
+      <div><p class="eyebrow">GEMINI CODE GENERATION</p><h2>Generated solution</h2></div>
+      <div class="assistant-actions">
+        <button id="copyGeneratedCode" class="subtle-button" type="button">Copy code</button>
+        <button id="downloadGeneratedCode" class="subtle-button" type="button" hidden>Download .py</button>
+        <button id="regenerateCode" class="subtle-button" type="button">Regenerate</button>
+      </div>
+    </div>
+    <div class="assistant-result-grid">
+      <article class="result-card">
+        <h3>Source code</h3>
+        <pre class="assistant-code"><code id="generatedCode"></code></pre>
+      </article>
+      <article class="result-card">
+        <h3>Explanation</h3>
+        <p id="generatedExplanation"></p>
+        <h3 class="mt-4">Expected output / behavior</h3>
+        <pre class="assistant-output"><code id="generatedExpected"></code></pre>
+      </article>
+    </div>
+    <article class="result-card assistant-detail-card">
+      <h3>Line-by-line explanation</h3>
+      <ol id="generatedLineExplanations" class="line-explanations"></ol>
+    </article>
+    <article class="result-card assistant-detail-card">
+      <h3>Retrieved knowledge</h3>
+      <div id="generatedSources"></div>
+    </article>
+    <section class="follow-up-panel" id="generateFollowUp" hidden>
+      <h3>Ask a follow-up</h3>
+      <div id="generateConversation" class="assistant-conversation"></div>
+      <div class="follow-up-row">
+        <textarea id="generateFollowUpQuestion" class="assistant-textarea compact-textarea" maxlength="5000" placeholder="Ask for a change or clarification..."></textarea>
+        <button id="sendGenerateFollowUp" class="subtle-button" type="button">Send</button>
+      </div>
+      <div id="generateFollowUpStatus" class="analysis-status" role="status" aria-live="polite" hidden></div>
+    </section>
+  </section>
+</section>
+
+<section id="debugMode" class="mode-panel">
+<section class="workspace-grid" id="editor">
+  <article class="panel editor-panel">
+    <div class="panel-header">
+      <div>
+        <p class="eyebrow">CODE EDITOR</p>
+        <h2>Python workspace</h2>
+      </div>
+      <div class="editor-actions">
+        <button class="subtle-button" id="exampleButton">Example</button>
+        <button class="subtle-button" id="clearButton">Clear</button>
+        <label class="subtle-button" for="fileUpload">Upload .py</label>
+        <input type="file" id="fileUpload" accept=".py,text/x-python" hidden>
+      </div>
+    </div>
+    <div class="editor-frame">
+      <div class="editor-toolbar">
+        <span class="language-dot"></span>
+        <span id="fileName">untitled.py</span>
+        <span class="encoding">UTF-8</span>
+      </div>
+      <textarea id="codeEditor" spellcheck="false" aria-label="Python code editor"></textarea>
+    </div>
+    <button class="analyze-button" id="analyzeButton">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <span class="button-label">Analyze code</span>
+      <span class="button-arrow">→</span>
+    </button>
+    <div id="analysisStatus" class="analysis-status" role="status" aria-live="polite" hidden></div>
+  </article>
+
+  <aside class="panel activity-panel">
+    <div class="panel-header compact">
+      <div>
+        <p class="eyebrow">RECENT ACTIVITY</p>
+        <h2>Latest sessions</h2>
+      </div>
+      <a href="/history">View all</a>
+    </div>
+    <div class="activity-list" id="activityList">
+      {% for session in recent_sessions %}
+      <button class="activity-item" data-session-id="{{ session.id }}">
+        <span class="activity-status {% if session.error_type and session.error_type.lower() not in ['none','no error'] %}error{% else %}success{% endif %}">
+          {% if session.error_type and session.error_type.lower() not in ['none','no error'] %}!{% else %}✓{% endif %}
+        </span>
+        <span class="activity-copy">
+          <strong>{{ session.error_type or 'Analysis complete' }}</strong>
+          <small>{{ session.created_at.strftime('%b %d, %Y · %H:%M') }}</small>
+        </span>
+      </button>
+      {% else %}
+      <div class="empty-state">No debugging sessions yet.</div>
+      {% endfor %}
+    </div>
+  </aside>
+</section>
+
+<section class="panel results-panel" id="resultsPanel" hidden>
+  <div class="panel-header">
+    <div>
+      <p class="eyebrow">ANALYSIS REPORT</p>
+      <h2 id="resultTitle">Debugging result</h2>
+    </div>
+  </div>
+  <article class="result-card detected-issues-card">
+    <h3>Detected issues</h3>
+    <ol id="detectedIssues" class="detected-issues"></ol>
+  </article>
+  <div class="result-grid">
+    <article class="result-card">
+      <h3>Error summary</h3>
+      <dl>
+        <div><dt>Type</dt><dd id="errorType">—</dd></div>
+        <div><dt>Line</dt><dd id="errorLine">—</dd></div>
+        <div><dt>Severity</dt><dd id="errorSeverity">—</dd></div>
+      </dl>
+      <p id="errorMessage"></p>
+    </article>
+    <article class="result-card">
+      <h3>Root cause</h3>
+      <p id="rootCause"></p>
+      <h3 class="mt-4">Explanation</h3>
+      <p id="explanation"></p>
+    </article>
+  </div>
+  <div class="comparison-grid">
+    <article>
+      <h3>Before</h3>
+      <pre><code id="beforeCode"></code></pre>
+    </article>
+    <article>
+      <div class="code-heading">
+        <h3>Suggested fix</h3>
+        <button class="subtle-button" id="copyCodeButton">Copy</button>
+      </div>
+      <pre><code id="correctedCode"></code></pre>
+    </article>
+  </div>
+  <div class="result-grid">
+    <article class="result-card">
+      <h3>Debugging steps</h3>
+      <ol id="debuggingSteps"></ol>
+    </article>
+    <article class="result-card">
+      <h3>Best practices</h3>
+      <ul id="bestPractices"></ul>
+    </article>
+  </div>
+  <article class="result-card sources-card" id="knowledge">
+    <h3>RAG sources</h3>
+    <div id="ragSources"></div>
+  </article>
+</section>
+</section>
+
+<section id="explainMode" class="mode-panel" hidden>
+  <article class="panel assistant-input-panel">
+    <div class="panel-header">
+      <div><p class="eyebrow">CODE EXPLANATION</p><h2>Understand source code</h2></div>
+    </div>
+    <div class="assistant-form-row explain-form-row">
+      <div>
+        <label class="field-label" for="explainLanguage">Programming language</label>
+        <select id="explainLanguage" class="assistant-select">
+          <option>Python</option><option>JavaScript</option><option>TypeScript</option>
+          <option>Java</option><option>C++</option><option>C#</option><option>Go</option>
+          <option>Rust</option><option>SQL</option><option>Bash</option>
+        </select>
+      </div>
+    </div>
+    <label class="field-label" for="explainCode">Paste source code</label>
+    <textarea id="explainCode" class="assistant-textarea explain-code-input" maxlength="100000" placeholder="Paste code you'd like explained..."></textarea>
+    <button id="explainButton" class="analyze-button assistant-submit" type="button">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <span class="button-label">Explain code</span><span class="button-arrow">→</span>
+    </button>
+    <div id="explainStatus" class="analysis-status" role="status" aria-live="polite" hidden></div>
+  </article>
+
+  <section id="explainResults" class="panel assistant-results" hidden>
+    <div class="panel-header">
+      <div><p class="eyebrow">GEMINI CODE EXPLANATION</p><h2>Program walkthrough</h2></div>
+      <button id="copyExplainedCode" class="subtle-button" type="button">Copy source</button>
+    </div>
+    <div class="assistant-result-grid">
+      <article class="result-card">
+        <h3>Source code</h3>
+        <pre class="assistant-code"><code id="explainedCode"></code></pre>
+      </article>
+      <article class="result-card">
+        <h3>Summary</h3>
+        <p id="explanationSummary"></p>
+        <h3 class="mt-4">Program workflow</h3>
+        <ol id="explanationWorkflow"></ol>
+      </article>
+    </div>
+    <div class="assistant-result-grid">
+      <article class="result-card">
+        <h3>Line-by-line explanation</h3>
+        <ol id="explainedLineItems" class="line-explanations"></ol>
+      </article>
+      <article class="result-card">
+        <h3>Important functions and variables</h3>
+        <div id="explainedSymbols"></div>
+        <h3 class="mt-4">Expected output / behavior</h3>
+        <pre class="assistant-output"><code id="explainedExpected"></code></pre>
+      </article>
+    </div>
+    <article class="result-card assistant-detail-card">
+      <h3>Retrieved debugging knowledge</h3>
+      <div id="explainedSources"></div>
+    </article>
+    <section class="follow-up-panel" id="explainFollowUp" hidden>
+      <h3>Ask a follow-up</h3>
+      <div id="explainConversation" class="assistant-conversation"></div>
+      <div class="follow-up-row">
+        <textarea id="explainFollowUpQuestion" class="assistant-textarea compact-textarea" maxlength="5000" placeholder="Ask about a line, function, or concept..."></textarea>
+        <button id="sendExplainFollowUp" class="subtle-button" type="button">Send</button>
+      </div>
+      <div id="explainFollowUpStatus" class="analysis-status" role="status" aria-live="polite" hidden></div>
+    </section>
+  </section>
+</section>
+{% endblock %}

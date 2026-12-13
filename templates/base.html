@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Intelligent AI Coding Assistant{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/github-dark.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=6) }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard" aria-label="Intelligent AI Coding Assistant dashboard">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>Intelligent AI<br><strong>Coding Assistant</strong></span>
+      </a>
+      <nav class="side-nav">
+        <a href="/dashboard" class="{% if request.path in ['/','/dashboard'] %}active{% endif %}">
+          <span>▦</span> Dashboard
+        </a>
+        <a href="/dashboard#debug" data-mode-link="debug">
+          <span>＋</span> AI Code Debugger
+        </a>
+        <a href="/dashboard#generate" data-mode-link="generate">
+          <span>⌘</span> AI Code Generator
+        </a>
+        <a href="/dashboard#explain" data-mode-link="explain">
+          <span>≡</span> AI Code Explainer
+        </a>
+        <a href="/history" class="{% if request.path == '/history' %}active{% endif %}">
+          <span>◷</span> Debugging History
+        </a>
+        <a href="/dashboard#knowledge">
+          <span>◇</span> Knowledge Base
+        </a>
+        <a href="/settings" class="{% if request.path == '/settings' %}active{% endif %}">
+          <span>⚙</span> Settings
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-dot"></span>
+        <div><strong>System operational</strong><small>LLM &amp; RAG Powered Coding Assistant</small></div>
+      </div>
+    </aside>
+    <main class="main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  <div id="toastContainer" class="toast-container"></div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+  <script src="{{ url_for('static', filename='js/script.js', v=7) }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

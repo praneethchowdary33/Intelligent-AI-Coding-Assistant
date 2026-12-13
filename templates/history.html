@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Debugging History - Intelligent AI Coding Assistant{% endblock %}
+{% block content %}
+<header class="topbar">
+  <div><p class="eyebrow">SESSION ARCHIVE</p><h1>Assistant history</h1></div>
+</header>
+<section class="panel history-panel">
+  <div class="history-toolbar">
+    <input id="historySearch" type="search" placeholder="Search prompts, modes, or code..." aria-label="Search history">
+  </div>
+  <div id="historyList" class="history-list"></div>
+</section>
+<div class="modal-backdrop-custom" id="historyModal" hidden>
+  <article class="modal-card">
+    <button id="closeHistoryModal" class="icon-button" aria-label="Close">×</button>
+    <p class="eyebrow">SESSION DETAILS</p>
+    <h2 id="historyModalTitle"></h2>
+    <p id="historyModalDetails" class="history-detail-copy"></p>
+    <p id="historyModalExplanation" class="history-detail-copy"></p>
+    <pre><code id="historyModalCode"></code></pre>
+    <div id="historyModalFollowUps"></div>
+  </article>
+</div>
+{% endblock %}

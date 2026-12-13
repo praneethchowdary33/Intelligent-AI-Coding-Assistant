@@ -1,0 +1,40 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+.venv*/
+venv/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# ChromaDB generated data
+chroma_db/
+chroma_data/
+
+# Flask instance data
+instance/
+
+# Build files
+dist/
+build/
+
+# Logs
+*.log
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

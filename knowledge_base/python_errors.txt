@@ -1,0 +1,95 @@
+SyntaxError: Unexpected end of source
+
+A SyntaxError occurs when Python cannot parse code. Common causes include a missing closing bracket, missing colon after if/for/def/while/class, and unmatched quotes. Check the indicated line and the lines immediately before it. Python may report the location after the real mistake.
+
+IndentationError: Unexpected indent or inconsistent indentation
+
+Python uses indentation to define code blocks. Mix tabs and spaces or use different indentation widths and Python will raise IndentationError. Use four spaces per indentation level and never mix tabs and spaces. Keep every suite in a function, loop, or class consistently aligned.
+
+NameError: Name is not defined
+
+A NameError occurs when Python cannot resolve a variable or function name. The name may be misspelled, assigned later in execution, or local to another scope. Define names before use, check capitalization, and confirm functions receive variables from the correct scope.
+
+TypeError: Unsupported operand or wrong argument type
+
+A TypeError means an operation or function received an incompatible value type. For example, adding a string and integer is invalid. Convert values when appropriate and validate types before operations. Function calls may also raise TypeError when argument count or keyword names are wrong.
+
+ValueError: Invalid value
+
+ValueError is raised when a value has the correct broad type but is invalid for the operation. Converting "hello" with int() raises ValueError. Use try/except ValueError, input validation, or membership and range checks.
+
+ZeroDivisionError: Division by zero
+
+A ZeroDivisionError occurs when integer or float division uses zero as the divisor. Check the divisor before division, return a safe result, or handle the exception. Never silently suppress data errors in financial or scientific calculations.
+
+IndexError: List index out of range
+
+An IndexError occurs when code indexes beyond a sequence. Use len() checks, enumerate(), or slicing. Remember that valid indexes run from zero to len(sequence)-1 and negative indexes begin at the end.
+
+KeyError: Dictionary key not found
+
+A KeyError occurs when a dictionary key does not exist. Use dict.get(key, default) when absence is valid, or membership checks before indexing. Confirm that key names and capitalization match.
+
+AttributeError: Object has no attribute
+
+AttributeError means an object lacks the requested attribute or method. Check for typos and the object's actual type. NoneType has no attributes, so validate that a value is not None before calling methods.
+
+ImportError: Module or name cannot be imported
+
+ImportError or ModuleNotFoundError occurs when a module is missing or a name is absent from a module. Verify package installation, spelling, virtual environment activation, and the module's exported names. Relative imports require package context.
+
+Function argument mismatch
+
+Python raises TypeError for missing required arguments, extra positional arguments, duplicate values, or unknown keywords. Match the function signature and use keyword arguments for complex calls. Use default parameters carefully and validate optional values.
+
+Loop variable and infinite loop problems
+
+Loops may stop incorrectly or run forever when update conditions are missing or wrong. For while loops, ensure the controlling variable changes toward its stop condition. For for loops, iterate over an explicit collection or range and avoid modifying the collection being iterated.
+
+File handling and encoding errors
+
+Use open() with context managers and a clear encoding, usually utf-8. FileNotFoundError means the path is missing. IsADirectoryError means a directory was used as a file. Normalize paths with pathlib and avoid hard-coded absolute paths.
+
+NoneType object has no attribute
+
+Operations on None often happen after a function returns no value or a lookup/default fails. Assign explicit defaults, check if value is None, and ensure functions return the intended object. Distinguish None from false or an empty collection.
+
+Dictionary mutation during iteration
+
+Changing dictionary size while iterating raises RuntimeError. Build a copy or collect keys, then delete or update after iteration. Prefer a dictionary comprehension for filtered or transformed data.
+
+List mutation and aliasing
+
+Lists are mutable. appending, removing, or sorting changes shared objects. If an independent copy is needed, use copy() or deepcopy(). Slice copy[:] works for a shallow copy. Aliasing bugs often appear in nested structures.
+
+Mutable default arguments
+
+Never use a list or dictionary as a function default if the function mutates it. Use None as the sentinel, create a new collection inside the function, and document the behavior.
+
+Variable scope and UnboundLocalError
+
+Local variables belong to function scope. Assigning to a name makes it local even before assignment, so read-only use of an outer variable can become UnboundLocalError. Use parameters or explicit global/nonlocal declarations only when justified.
+
+RecursionError and recursion depth
+
+RecursionError occurs when a recursive call never reaches a base case or the call stack is too deep. Verify progress toward the base case and consider iterative solutions or memoization for expensive recursive functions.
+
+Exception handling and broad except clauses
+
+Catch specific exception types rather than bare except. Preserve useful context with raise ... from exc. Do not catch exceptions unless the caller can recover or log enough information to diagnose the failure.
+
+String and character encoding issues
+
+Decode bytes using the declared encoding and handle UnicodeDecodeError explicitly. Prefer utf-8 for text files. Avoid concatenating bytes and strings, and convert types before text operations.
+
+Boolean and comparison mistakes
+
+Use and/or/not for booleans and == for equality, not =. Python's truthiness makes empty sequences false. Beware chained comparisons and floating-point equality; use an explicit tolerance for approximate values.
+
+Python package and environment problems
+
+Use a virtual environment and install dependencies with pip from the active interpreter. Verify that python and pip refer to the same environment. Pin dependencies when behavior must remain reproducible.
+
+Class and method attribute errors
+
+Set instance attributes in __init__ and validate that objects have the intended class. Calling a method without () creates or passes a bound method instead of invoking it. Check for name collisions and property definitions.
