@@ -172,7 +172,7 @@ function renderSources(element, sources, emptyMessage) {
     <div class="source-item">
       <div class="source-meta">
         <strong>${escapeHtml(source.document_name)}</strong>
-        <span>${source.similarity_score == null ? "Similarity unavailable" : `Similarity ${(source.similarity_score * 100).toFixed(1)}%`}</span>
+        <span>${source.similarity_score == null ? "Relevance unavailable" : `Relevance ${(source.similarity_score * 100).toFixed(1)}%`}</span>
       </div>
       <p>${escapeHtml(source.retrieved_content)}</p>
     </div>`).join("") || `<p class="assistant-source-empty">${escapeHtml(emptyMessage)}</p>`;
@@ -572,7 +572,7 @@ function renderResult(data) {
       <div class="source-item">
         <div class="source-meta">
           <strong>${escapeHtml(source.document_name)}</strong>
-          <span>${source.similarity_score == null ? "Similarity unavailable" : `Similarity ${(source.similarity_score * 100).toFixed(1)}%`}</span>
+          <span>${source.similarity_score == null ? "Relevance unavailable" : `Relevance ${(source.similarity_score * 100).toFixed(1)}%`}</span>
         </div>
         <p>${escapeHtml(source.retrieved_content)}</p>
       </div>`).join("") || '<p class="text-muted">No RAG sources were retrieved.</p>';

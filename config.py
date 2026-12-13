@@ -16,14 +16,7 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    CHROMA_PERSIST_DIR = os.getenv(
-        "CHROMA_PERSIST_DIR", str(BASE_DIR / "chroma_db")
-    )
-    EMBEDDING_MODEL = os.getenv(
-        "EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
-    )
     GEMINI_TIMEOUT_MS = int(os.getenv("GEMINI_TIMEOUT_MS", "45000"))
-    RAG_PRELOAD = os.getenv("RAG_PRELOAD", "1").lower() not in ("0", "false", "no")
     KNOWLEDGE_BASE = BASE_DIR / "knowledge_base" / "python_errors.txt"
     MAX_CONTENT_LENGTH = 1 * 1024 * 1024
     MAX_CODE_LENGTH = 100_000

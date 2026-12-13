@@ -1,38 +1,53 @@
-import tempfile
-from pathlib import Path
+import builtins
+
+import pytest
 
 from backend.rag_engine import RAGEngine
 
 
-def test_knowledge_documents_load():
-    knowledge = tempfile.TemporaryDirectory()
-    path = Path(knowledge.name) / "knowledge.txt"
-    path.write_text("SyntaxError: missing colon\n\nNameError: undefined name\n", encoding="utf-8")
-    engine = RAGEngine(path, tempfile.mkdtemp(), "test-model")
-    documents = engine._load_documents()
-    assert len(documents) == 2
-    assert documents[0]["document_name"] == "knowledge.txt"
-
-
-def test_retrieve_queries_chromadb_and_returns_ranked_sources(monkeypatch, tmp_path):
+def test_knowledge_documents_load_as_paragraph_chunks(tmp_path):
     knowledge_path = tmp_path / "knowledge.txt"
     knowledge_path.write_text(
-        "NameError: undefined name\n\nSyntaxError: invalid syntax\n",
+        "SyntaxError: missing colon\n\nNameError: undefined name\n",
         encoding="utf-8",
     )
 
-    def deterministic_embeddings(texts, _model):
-        return [
-            [1.0, 0.0] if "NameError" in text else [0.0, 1.0]
-            for text in texts
-        ]
+    documents = RAGEngine(knowledge_path)._load_documents()
 
-    monkeypatch.setattr("backend.rag_engine.embed_texts", deterministic_embeddings)
-    engine = RAGEngine(
-        knowledge_path,
-        str(tmp_path / "chroma"),
-        "test-embedding-model",
+    assert len(documents) == 2
+    assert documents[0]["document_name"] == "knowledge.txt"
+    assert documents[1]["text"] == "NameError: undefined name"
+
+
+def test_bm25_retrieves_the_most_relevant_python_guidance(tmp_path):
+    knowledge_path = tmp_path / "knowledge.txt"
+    knowledge_path.write_text(
+        "NameError: an undefined variable name may be misspelled. "
+        "Define the variable before using it.\n\n"
+        "An undefined variable may indicate that the name is not defined.\n\n"
+        "SyntaxError: invalid Python syntax may be caused by a missing colon.\n\n"
+        "IndexError: a sequence index is outside the available range.",
+        encoding="utf-8",
     )
+
+    sources = RAGEngine(knowledge_path).retrieve(
+        "NameError undefined variable misspelled", top_k=2
+    )
+
+    assert len(sources) == 2
+    assert "NameError" in sources[0]["retrieved_content"]
+    assert sources[0]["similarity_score"] == 1.0
+    assert all(0 <= source["similarity_score"] <= 1 for source in sources)
+    assert sources[0]["similarity_score"] >= sources[1]["similarity_score"]
+
+
+def test_retrieval_is_lazy_cached_and_limited_to_three_chunks(monkeypatch, tmp_path):
+    knowledge_path = tmp_path / "knowledge.txt"
+    knowledge_path.write_text(
+        "\n\n".join(f"Python debugging guidance item {index}" for index in range(5)),
+        encoding="utf-8",
+    )
+    engine = RAGEngine(knowledge_path)
     load_documents = engine._load_documents
     load_count = []
 
@@ -42,33 +57,45 @@ def test_retrieve_queries_chromadb_and_returns_ranked_sources(monkeypatch, tmp_p
 
     monkeypatch.setattr(engine, "_load_documents", tracked_load)
 
-    sources = engine.retrieve("NameError: undefined name", top_k=1)
-    engine.retrieve("NameError undefined name")
-
-    assert len(sources) == 1
-    assert sources[0]["document_name"] == "knowledge.txt"
-    assert "NameError" in sources[0]["retrieved_content"]
-    assert sources[0]["similarity_score"] == 1.0
-    assert engine._document_count == 2
-    assert len(load_count) == 1
-
-
-def test_retrieval_never_returns_more_than_three_chunks(monkeypatch, tmp_path):
-    knowledge_path = tmp_path / "knowledge.txt"
-    knowledge_path.write_text(
-        "\n\n".join(f"Entry {index}: Python debugging guidance." for index in range(5)),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(
-        "backend.rag_engine.embed_texts",
-        lambda texts, _model: [[1.0, 0.0] for _ in texts],
-    )
-    engine = RAGEngine(
-        knowledge_path,
-        str(tmp_path / "chroma-top-three"),
-        "test-top-three-model",
-    )
-
-    sources = engine.retrieve("Python debugging", top_k=20)
+    assert engine._documents is None
+    sources = engine.retrieve("Python debugging guidance", top_k=20)
+    engine.retrieve("Python debugging guidance")
 
     assert len(sources) == 3
+    assert len(load_count) == 1
+    assert engine._documents is not None
+
+
+def test_retrieval_returns_no_sources_for_empty_or_unmatched_queries(tmp_path):
+    knowledge_path = tmp_path / "knowledge.txt"
+    knowledge_path.write_text("Python syntax checking guidance.", encoding="utf-8")
+    engine = RAGEngine(knowledge_path)
+
+    assert engine.retrieve("  ") == []
+    assert engine._documents is None
+    assert engine.retrieve("unrelatedword") == []
+
+
+def test_retrieval_does_not_import_heavy_ml_or_vector_store_packages(
+    monkeypatch, tmp_path
+):
+    knowledge_path = tmp_path / "knowledge.txt"
+    knowledge_path.write_text("Python NameError undefined name.", encoding="utf-8")
+    original_import = builtins.__import__
+    forbidden_roots = {"chromadb", "sentence_transformers", "torch"}
+
+    def guarded_import(name, *args, **kwargs):
+        if name.split(".", 1)[0] in forbidden_roots:
+            raise AssertionError(f"Unexpected heavy dependency import: {name}")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", guarded_import)
+
+    sources = RAGEngine(knowledge_path).retrieve("Python NameError undefined")
+
+    assert len(sources) == 1
+
+
+def test_missing_knowledge_base_is_reported(tmp_path):
+    with pytest.raises(RuntimeError, match="Knowledge base not found"):
+        RAGEngine(tmp_path / "missing.txt").retrieve("Python error guidance")

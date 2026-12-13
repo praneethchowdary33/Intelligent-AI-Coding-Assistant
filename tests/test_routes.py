@@ -1,9 +1,6 @@
-import os
 import json
 import pytest
 from unittest.mock import Mock
-
-os.environ["RAG_PRELOAD"] = "0"
 
 from app import create_app
 from backend.debugger import Debugger
@@ -14,8 +11,6 @@ class TestConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     GEMINI_API_KEY = "test-key"
-    CHROMA_PERSIST_DIR = ":memory:"
-    EMBEDDING_MODEL = "test-model"
 
 
 @pytest.fixture
@@ -38,6 +33,10 @@ def test_dashboard(client):
     assert b"AI Code Debugger" in response.data
     assert b"AI Code Explainer" in response.data
     assert b"AI Code Doctor" not in response.data
+
+
+def test_app_startup_does_not_initialize_rag_index(client):
+    assert client.application.extensions["rag_engine"]._documents is None
 
 
 def test_history_empty(client):

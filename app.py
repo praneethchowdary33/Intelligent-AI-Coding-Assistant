@@ -102,11 +102,7 @@ def create_app(config_object=None):
     CORS(app, resources={r"/api/*": {"origins": "*"}})
     init_db(app)
 
-    rag_engine = RAGEngine(
-        app.config["KNOWLEDGE_BASE"],
-        app.config["CHROMA_PERSIST_DIR"],
-        app.config["EMBEDDING_MODEL"],
-    )
+    rag_engine = RAGEngine(app.config["KNOWLEDGE_BASE"])
     debugger = Debugger(
         app.config["GEMINI_API_KEY"],
         app.config["GEMINI_MODEL"],
@@ -131,14 +127,6 @@ def create_app(config_object=None):
                 (time.perf_counter() - started) * 1000,
             )
         return response
-
-    if app.config.get("RAG_PRELOAD", True) and not app.testing:
-        try:
-            rag_engine.warm_up()
-        except RuntimeError:
-            app.logger.exception(
-                "RAG startup warm-up failed; analysis requests will retry initialization"
-            )
 
     @app.get("/")
     @app.get("/dashboard")
