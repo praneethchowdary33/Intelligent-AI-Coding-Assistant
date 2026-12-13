@@ -1,4 +1,13 @@
 # Intelligent AI Coding Assistant
+## Live Demo
+
+Try the application here:
+
+https://intelligent-ai-coding-assistant.onrender.com/
+
+## GitHub Repository
+
+https://github.com/praneethchowdary33/Intelligent-AI-Coding-Assistant
 
 *LLM & RAG Powered Coding Assistant*
 
