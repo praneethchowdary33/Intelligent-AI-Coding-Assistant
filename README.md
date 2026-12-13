@@ -2,55 +2,57 @@
 
 *LLM & RAG Powered Coding Assistant*
 
-Intelligent AI Coding Assistant is a Flask-based coding assistant with three AI-powered features:
-
-1. **AI Code Generator**
-2. **AI Code Debugger**
-3. **AI Code Explainer**
-
-It uses Google's Gemini model for AI responses, ChromaDB for relevant programming and debugging knowledge retrieval, and SQLite for session history. Uploaded, pasted, and generated code is never executed on the server.
+A Flask web application with AI-assisted code generation, Python debugging, and code explanation. Gemini provides the language-model responses. Python AST-based checks, a Python-focused retrieval knowledge base, and SQLite-backed session history support the workflows.
 
 ## Features
 
-- Flask dashboard with responsive dark UI
-- Natural-language code generation with language selection, syntax highlighting, copy/download, regeneration, and follow-up questions
-- Beginner-friendly source explanation with line-by-line and workflow details
-- Three-mode navigation for AI Code Generator, AI Code Debugger, and AI Code Explainer
-- Python AST parsing and basic static issue detection
-- Syntax, indentation, name, type, value, index, key, import, and other guidance
-- ChromaDB semantic retrieval with Sentence Transformers
-- Official Google Gen AI SDK integration
-- Structured Gemini JSON responses
-- SQLite history for debugging, generation, explanation, and follow-up conversations
-- `.py` file uploads and safe size limits
-- Searchable session history and deletion
-- Before/after corrected code display
-- Mockable external AI integration for tests
+- **AI Code Generator:** Generate source code from a natural-language request, with a line-by-line explanation and expected behavior when available. Regenerate a solution, copy it, or download it as a `.py` file when the selected language is Python.
+- **AI Code Debugger:** Analyze Python code with Python-specific static checks and Gemini-powered explanation and suggested corrections. Paste code or upload a UTF-8 `.py` file.
+- **AI Code Explainer:** Request a summary, line-by-line explanation, workflow, and key symbols for source code.
+- **Follow-up questions:** Continue saved code-generation and code-explanation sessions.
+- **Session history:** Search, open, and delete debugging, generation, and explanation sessions. Assistant session history includes follow-up conversations.
+- **Progress updates:** The Python debugging endpoint can stream analysis stages using Server-Sent Events (SSE); it also supports a regular JSON response.
+- **Code presentation:** Syntax highlighting, copy controls, generated Python download, and a responsive dark interface.
 
-## Technology stack
+### Language support and limitations
 
-- Python 3.12
-- Flask and Flask-CORS
-- SQLAlchemy and SQLite
-- ChromaDB
-- Sentence Transformers with `all-MiniLM-L6-v2`
-- Google Gen AI SDK
-- Bootstrap 5, HTML, CSS, JavaScript
-- pytest and Gunicorn
+Code generation and explanation accept Python, JavaScript, TypeScript, Java, C++, C#, Go, Rust, SQL, and Bash. This list describes the language choices for those AI-assisted workflows; it does not mean each language has static analysis or retrieval support.
 
-## Architecture
+The debugger and Python AST static analysis work only with Python code. The static analyzer parses Python and applies a limited set of rule-based checks, such as syntax and indentation issues, some undefined or misspelled names, unused variables, constant division by zero, bare `except` clauses, and certain import patterns. It is not a Python runtime, does not execute code, and cannot detect every bug or establish that a program is correct. Its results can be incomplete or include false positives.
+
+### Retrieval-augmented generation (RAG)
+
+The current knowledge base, `knowledge_base/python_errors.txt`, contains Python programming and debugging guidance. ChromaDB stores its text chunks, and Sentence Transformers creates embeddings using the configured embedding model. Retrieval is conditional:
+
+- Python debugging requests attempt retrieval.
+- Code generation retrieves only for Python requests that are long or contain recognized programming/debugging hints.
+- Code explanation retrieves only for Python code when Python static analysis reports issues.
+- Other languages do not receive Python static analysis or Python-knowledge retrieval through these workflows.
+
+Retrieval can return up to three relevant chunks. If retrieval is skipped, the AI workflow can still run without retrieved sources.
+
+Uploaded and generated code is not executed by the server.
+
+## How it works
 
 ```text
-Browser -> Flask routes -> Static analyzer -> RAG retrieval
-                                      -> Gemini debugger
-                                      -> SQLite persistence
+Browser
+  -> Flask routes
+      -> Gemini for generation, debugging, explanation, and follow-ups
+      -> Python static analysis for Python debugging and Python explanations
+      -> Conditional Python-knowledge retrieval via Sentence Transformers and ChromaDB
+      -> SQLite session and follow-up history
 ```
 
-The RAG engine chunks the knowledge base by paragraph, embeds each chunk, stores it in a persistent Chroma collection, embeds the query, and retrieves up to three relevant entries. Simple Python generation skips retrieval; longer requests and requests about Python errors or debugging may retrieve knowledge. Debugging uses retrieved guidance, while explanations retrieve it only when Python static analysis finds an issue. The UI shows whether RAG was used and displays retrieved sources. All three modes use Gemini for their actual responses.
+## Technology
 
-The embedding model and persistent Chroma collection are warmed once during application startup by default. This moves the cold model/index cost out of the first Analyze request; set `RAG_PRELOAD=0` to disable startup preloading. Gemini uses one shared client with a configurable request timeout and up to two retries for transient network errors or rate limits, using exponential backoff. Requests cap generated output tokens and log Gemini, RAG, embedding, and backend durations. Code explanation retrieves up to three relevant chunks only when Python static analysis finds an issue; other requests keep their own independent RAG behavior.
-
-Static analysis can identify syntax and basic suspicious patterns, but it is not a runtime interpreter and does not claim to detect every possible Python error.
+- Python 3.12
+- Flask, Flask-CORS, Flask-SQLAlchemy, and SQLAlchemy
+- Google Gen AI SDK and Gemini
+- ChromaDB and Sentence Transformers
+- SQLite
+- HTML, CSS, JavaScript, Bootstrap, and Highlight.js
+- pytest and Gunicorn
 
 ## Project structure
 
@@ -58,89 +60,88 @@ Static analysis can identify syntax and basic suspicious patterns, but it is not
 app.py
 config.py
 backend/
+  analyzer.py
+  debugger.py
+  embeddings.py
+  rag_engine.py
 database/
 knowledge_base/
 templates/
 static/
 tests/
+requirements.txt
+Procfile
 ```
 
-## Local installation
+## Run locally
 
-Python 3.12 is recommended.
+Python 3.12 is specified by `runtime.txt`. In Windows PowerShell, from the project directory:
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-pip install -r requirements.txt
-Copy-Item .env.example .env
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set `GEMINI_API_KEY` in `.env`, then start the application:
+
+```powershell
 python app.py
 ```
 
-Open `http://localhost:5000`.
+Open `http://localhost:5000`. The app reads configuration from the project-root `.env` file. A Gemini API key is required for AI requests; the key is used by the backend and is not rendered into the web pages. By default, the app uses local SQLite and persists ChromaDB data in `chroma_db`. The default `RAG_PRELOAD=1` attempts to load the embedding model and initialize the Chroma collection during startup.
 
-Set `GEMINI_API_KEY` in `.env`. Without a key, the application remains available but analysis requests return an explicit configuration error. No API key is sent to the browser.
-
-## Environment variables
+## Configuration
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `GEMINI_API_KEY` | Google Gemini API credential | Required for AI analysis |
+| `GEMINI_API_KEY` | Gemini API credential | Required for AI requests |
 | `GEMINI_MODEL` | Gemini model name | `gemini-3.5-flash-lite` |
-| `SECRET_KEY` | Flask session secret | Development placeholder |
-| `DATABASE_URL` | SQLAlchemy database URL | Local SQLite file |
-| `CHROMA_PERSIST_DIR` | Chroma persistence directory | `chroma_db` |
-| `EMBEDDING_MODEL` | Sentence Transformer model | `sentence-transformers/all-MiniLM-L6-v2` |
-| `RAG_PRELOAD` | Warm the embedding model and Chroma collection at startup | `1` |
+| `SECRET_KEY` | Flask secret key | Development placeholder; set a private value when deploying |
+| `DATABASE_URL` | SQLAlchemy database connection | Local SQLite database |
+| `CHROMA_PERSIST_DIR` | Persistent ChromaDB directory | `chroma_db` |
+| `EMBEDDING_MODEL` | Sentence Transformers model for RAG | `sentence-transformers/all-MiniLM-L6-v2` |
 | `GEMINI_TIMEOUT_MS` | Gemini request timeout in milliseconds | `45000` |
-| `FLASK_DEBUG` | Enables development reloader | `0` |
-| `PORT` | Server port | `5000` |
+| `RAG_PRELOAD` | Attempt to initialize embeddings and ChromaDB on startup | `1`; `0`, `false`, or `no` disables it |
+| `FLASK_DEBUG` | Enable Flask debug mode when running `app.py` | `0` |
+| `PORT` | Port used by `app.py` and the Gunicorn Procfile | `5000` for `app.py` |
 
-## API endpoints
+The `.env.example` file provides the project’s local SQLite URL and example values. Do not commit `.env` or real credentials.
 
-| Method | Endpoint | Description |
+## HTTP API
+
+| Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/dashboard` | Main dashboard |
-| GET | `/history` | History page |
-| GET | `/settings` | Settings page |
-| POST | `/api/analyze` | Analyze a JSON `{ "code": "..." }` payload; supports SSE progress when `Accept: text/event-stream` |
-| POST | `/api/assistant/generate` | Generate code from `{ "prompt": "...", "language": "Python" }` |
-| POST | `/api/assistant/explain` | Explain source from `{ "code": "...", "language": "Python" }` |
-| POST | `/api/assistant/<id>/follow-up` | Ask a follow-up question for a saved assistant session |
-| POST | `/api/upload` | Upload a UTF-8 `.py` file |
-| GET | `/api/history` | List all modes, optionally `?search=term` |
-| GET | `/api/history/<id>` | Get one complete session; assistant IDs use `assistant-<id>` |
-| DELETE | `/api/history/<id>` | Delete one session and its follow-ups |
+| `GET` | `/` or `/dashboard` | Dashboard |
+| `GET` | `/history` | Session history page |
+| `GET` | `/settings` | Configuration status page |
+| `POST` | `/api/analyze` | Debug Python code using JSON such as `{"code": "print('hello')"}`. Returns JSON by default; request `Accept: text/event-stream` for progress, result, and error events. |
+| `POST` | `/api/assistant/generate` | Generate code from JSON containing `prompt` and `language` |
+| `POST` | `/api/assistant/explain` | Explain code from JSON containing `code` and `language` |
+| `POST` | `/api/assistant/<session_id>/follow-up` | Ask a follow-up question for a saved generation or explanation session |
+| `POST` | `/api/upload` | Upload a UTF-8 `.py` file as multipart form data |
+| `GET` | `/api/history` | List sessions; optional `?search=term` filter |
+| `GET` | `/api/history/<session_id>` | Get a session and its details |
+| `DELETE` | `/api/history/<session_id>` | Delete a session |
 
-## Testing
+For assistant history endpoints, use `assistant-<id>` as the session ID; debugging session IDs are numeric. Follow-up requests use the numeric assistant session ID.
+
+## Tests
+
+Run the test suite with:
 
 ```powershell
-pytest -q
+python -m pytest -q
 ```
 
-Tests cover all assistant modes, Gemini response parsing with mocks, history persistence, AST analysis, invalid input, and knowledge retrieval. Tests do not make live Gemini requests or require API credits.
+## Deployment
 
-## Render deployment
+The repository includes a `Procfile` with this Gunicorn web command:
 
-1. Push the project to GitHub.
-2. Create a Render Web Service from the repository.
-3. Select Python and set build command `pip install -r requirements.txt`.
-4. Set start command `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120`.
-5. Add `GEMINI_API_KEY`, `GEMINI_MODEL`, `SECRET_KEY`, and a persistent disk path in environment variables.
-6. Set `CHROMA_PERSIST_DIR` to the mounted disk path and `DATABASE_URL` to a SQLite path inside that disk if needed.
-7. Deploy and test the live `/dashboard` page and `/api/history`.
+```text
+gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+```
 
-SQLite and ChromaDB use local storage. A Render disk is required for persistent history and embeddings across deployments/restarts. Do not commit `.env` or database files.
-
-Deployment is complete only after a real Render URL is created and tested.
-
-## Future enhancements
-
-- Pluggable model providers
-- Runtime tracing for sandboxed Python execution
-- Multi-file project analysis
-- OAuth and per-user workspaces
-- Additional language support
-- Background analysis jobs
-- Vector collection refresh/version management
+Configure the hosting environment with the required Gemini credential and other appropriate settings. Use writable persistent storage for SQLite and the ChromaDB directory if data must survive restarts. A hosted deployment, including Render, is not claimed or verified by this README.
